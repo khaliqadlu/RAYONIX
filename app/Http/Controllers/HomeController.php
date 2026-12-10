@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Models\Organigram;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 
 class HomeController extends Controller
 {
@@ -22,10 +21,6 @@ class HomeController extends Controller
 
     public function updateOrganigram(Request $request, $id)
     {
-        if (Auth::user()->role !== 'ps') {
-            abort(403, 'Hanya Pembimbing Siswa (PS) yang dapat mengubah organigram.');
-        }
-
         $request->validate([
             'nama_siswa' => 'required|string|max:255',
             'rombel' => 'required|string|max:100',
@@ -40,6 +35,6 @@ class HomeController extends Controller
             'rombel' => $request->rombel,
         ]);
 
-        return redirect()->route('beranda')->with('success', 'Data pengurus ' . $organigram->jabatan . ' berhasil diperbarui.');
+        return redirect()->route('beranda')->with('success', 'Data pengurus '.$organigram->jabatan.' berhasil diperbarui.');
     }
 }

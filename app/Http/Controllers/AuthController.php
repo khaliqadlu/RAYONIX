@@ -6,6 +6,7 @@ use App\Models\Siswa;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 
 class AuthController extends Controller
@@ -70,17 +71,23 @@ class AuthController extends Controller
             'password.confirmed' => 'Konfirmasi password tidak cocok dengan password.',
         ]);
 
-        $user = User::create([
-            'username' => trim($request->username),
-            'password' => Hash::make($request->password),
-            'role' => 'siswa',
-        ]);
+        // Simpan akun dan biodata sekaligus agar tidak ada data setengah jadi
+        // bila salah satu proses gagal.
+        $user = DB::transaction(function () use ($request) {
+            $user = User::create([
+                'username' => trim($request->username),
+                'password' => Hash::make($request->password),
+                'role' => 'siswa',
+            ]);
 
-        Siswa::create([
-            'user_id' => $user->id,
-            'nis' => trim($request->nis),
-            'nama' => trim($request->nama),
-        ]);
+            Siswa::create([
+                'user_id' => $user->id,
+                'nis' => trim($request->nis),
+                'nama' => trim($request->nama),
+            ]);
+
+            return $user;
+        });
 
         Auth::login($user);
 

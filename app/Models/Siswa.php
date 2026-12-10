@@ -14,8 +14,15 @@ class Siswa extends Model
         'no_hp',
         'alamat',
         'link_maps',
+        'latitude',
+        'longitude',
         'foto',
     ];
+
+    public function getNamaLengkapAttribute(): string
+    {
+        return $this->nama;
+    }
 
     public function user()
     {
@@ -25,5 +32,15 @@ class Siswa extends Model
     public function portofolio()
     {
         return $this->hasMany(Portofolio::class);
+    }
+
+    public function kasRayon()
+    {
+        return $this->hasMany(KasRayon::class);
+    }
+
+    public function jadwalPiket()
+    {
+        return $this->hasMany(JadwalPiket::class);
     }
 }

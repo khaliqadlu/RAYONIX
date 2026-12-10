@@ -43,6 +43,7 @@
                     </span>
                 </div>
 
+                @auth
                 <div class="mt-6 bg-slate-50 border border-slate-200/70 rounded-2xl p-4 space-y-4 text-xs">
                     <div>
                         <p class="text-[10px] font-bold tracking-wider text-slate-400 uppercase mb-1">Alamat Rumah</p>
@@ -50,14 +51,20 @@
                     </div>
 
                     <div>
-                        <p class="text-[10px] font-bold tracking-wider text-slate-400 uppercase mb-1">Tautan Lokasi</p>
-                        @if ($siswa->link_maps)
+                        <p class="text-[10px] font-bold tracking-wider text-slate-400 uppercase mb-1">Lokasi Rumah</p>
+                        @if ($siswa->latitude && $siswa->longitude)
+                            <div id="map-show" class="w-full h-44 rounded-xl border border-slate-200 mb-2 z-10"></div>
+                            <a href="https://www.google.com/maps?q={{ $siswa->latitude }},{{ $siswa->longitude }}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 bg-blue-50 hover:bg-blue-100 text-[#1D4ED8] border border-blue-200 font-semibold px-3 py-1.5 rounded-lg transition">
+                                <span>Buka di Google Maps</span>
+                                <span>&#8599;</span>
+                            </a>
+                        @elseif ($siswa->link_maps)
                             <a href="{{ $siswa->link_maps }}" target="_blank" rel="noopener noreferrer" class="text-[#1D4ED8] font-semibold hover:underline inline-flex items-center gap-1">
                                 <span>Buka Lokasi di Google Maps</span>
                                 <span>&#8599;</span>
                             </a>
                         @else
-                            <span class="text-slate-400 italic">Tautan Google Maps belum tersedia</span>
+                            <span class="text-slate-400 italic">Koordinat lokasi belum diisi</span>
                         @endif
                     </div>
 
@@ -73,6 +80,12 @@
                         </div>
                     </div>
                 </div>
+                @else
+                <div class="mt-6 bg-slate-50 border border-dashed border-slate-300 rounded-2xl p-4 text-xs">
+                    <p class="font-semibold text-slate-700 mb-1">Detail kontak disembunyikan</p>
+                    <p class="text-slate-500 leading-relaxed">Masuk ke akun RAYONIX untuk melihat alamat, nomor WhatsApp, dan tautan lokasi siswa ini.</p>
+                </div>
+                @endauth
             </div>
 
             <div class="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between text-[11px]">
@@ -132,5 +145,26 @@
         </div>
     </div>
 </div>
+
+@if (auth()->check() && $siswa->latitude && $siswa->longitude)
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        const latShow = {{ $siswa->latitude }};
+        const lngShow = {{ $siswa->longitude }};
+        const mapShow = L.map('map-show', {
+            dragging: false,
+            scrollWheelZoom: false
+        }).setView([latShow, lngShow], 15);
+
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '&copy; OpenStreetMap'
+        }).addTo(mapShow);
+
+        L.marker([latShow, lngShow]).addTo(mapShow)
+            .bindPopup('{{ addslashes($siswa->nama) }}')
+            .openPopup();
+    </script>
+@endif
 @endsection
 

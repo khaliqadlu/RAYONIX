@@ -16,12 +16,15 @@ class SiswaController extends Controller
 
         $siswas = Siswa::with('portofolio')
             ->when($search, function ($query) use ($search) {
-                $query->where('nama', 'like', '%' . $search . '%')
-                    ->orWhere('nis', 'like', '%' . $search . '%')
-                    ->orWhere('rombel', 'like', '%' . $search . '%');
+                $query->where(function ($query) use ($search) {
+                    $query->where('nama', 'like', '%'.$search.'%')
+                        ->orWhere('nis', 'like', '%'.$search.'%')
+                        ->orWhere('rombel', 'like', '%'.$search.'%');
+                });
             })
             ->orderBy('nama', 'asc')
-            ->get();
+            ->paginate(12)
+            ->withQueryString();
 
         return view('siswa.index', compact('siswas', 'search'));
     }
@@ -35,10 +38,6 @@ class SiswaController extends Controller
 
     public function edit()
     {
-        if (Auth::user()->role !== 'siswa') {
-            return redirect()->route('siswa.index')->with('error', 'Halaman Lengkapi Profil hanya untuk akun siswa.');
-        }
-
         $siswa = Siswa::with('portofolio')->where('user_id', Auth::id())->firstOrFail();
 
         return view('siswa.edit', compact('siswa'));
@@ -46,10 +45,6 @@ class SiswaController extends Controller
 
     public function update(Request $request)
     {
-        if (Auth::user()->role !== 'siswa') {
-            abort(403);
-        }
-
         $siswa = Siswa::where('user_id', Auth::id())->firstOrFail();
 
         $request->validate([
@@ -58,6 +53,8 @@ class SiswaController extends Controller
             'no_hp' => 'required|string|max:25',
             'alamat' => 'required|string',
             'link_maps' => 'nullable|url|max:500',
+            'latitude' => 'nullable|numeric|between:-90,90',
+            'longitude' => 'nullable|numeric|between:-180,180',
             'foto' => 'nullable|image|mimes:jpg,jpeg,png|max:2048',
         ], [
             'nama.required' => 'Nama lengkap wajib diisi.',
@@ -65,6 +62,8 @@ class SiswaController extends Controller
             'no_hp.required' => 'Nomor WhatsApp wajib diisi.',
             'alamat.required' => 'Alamat domisili wajib diisi.',
             'link_maps.url' => 'Tautan Google Maps harus berupa URL yang valid.',
+            'latitude.numeric' => 'Latitude harus berupa angka koordinat yang valid.',
+            'longitude.numeric' => 'Longitude harus berupa angka koordinat yang valid.',
             'foto.image' => 'File foto harus berupa gambar.',
             'foto.mimes' => 'Format foto hanya boleh JPG, JPEG, atau PNG.',
             'foto.max' => 'Ukuran foto maksimal 2MB.',
@@ -76,6 +75,8 @@ class SiswaController extends Controller
             'no_hp' => $request->no_hp,
             'alamat' => $request->alamat,
             'link_maps' => $request->link_maps,
+            'latitude' => $request->latitude,
+            'longitude' => $request->longitude,
         ];
 
         if ($request->hasFile('foto')) {
@@ -92,10 +93,6 @@ class SiswaController extends Controller
 
     public function storePortofolio(Request $request)
     {
-        if (Auth::user()->role !== 'siswa') {
-            abort(403);
-        }
-
         $siswa = Siswa::where('user_id', Auth::id())->firstOrFail();
 
         $request->validate([
@@ -123,10 +120,6 @@ class SiswaController extends Controller
 
     public function destroyPortofolio($id)
     {
-        if (Auth::user()->role !== 'siswa') {
-            abort(403);
-        }
-
         $siswa = Siswa::where('user_id', Auth::id())->firstOrFail();
         $portofolio = Portofolio::where('id', $id)->where('siswa_id', $siswa->id)->firstOrFail();
         $portofolio->delete();

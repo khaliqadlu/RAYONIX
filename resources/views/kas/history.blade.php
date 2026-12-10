@@ -84,7 +84,7 @@
             <div class="flex items-center gap-2.5">
                 <h2 class="font-bold text-slate-900 text-sm sm:text-base">Seluruh Riwayat Transaksi Kas</h2>
                 <span class="bg-slate-100 text-slate-600 text-[11px] font-semibold px-2.5 py-0.5 rounded-full">
-                    {{ $transaksis->count() }} Transaksi
+                    {{ $transaksis->total() }} Transaksi
                 </span>
             </div>
             <span class="text-xs text-slate-400">Diurutkan dari transaksi terbaru</span>
@@ -96,9 +96,12 @@
                     <tr class="bg-slate-50/80 border-b border-slate-100 text-[11px] font-semibold text-slate-500">
                         <th class="py-3 px-6">No</th>
                         <th class="py-3 px-4">Tanggal</th>
-                        <th class="py-3 px-4">Keterangan</th>
+                        <th class="py-3 px-4">Keterangan / Siswa</th>
                         <th class="py-3 px-4">Jenis</th>
+                        <th class="py-3 px-4 text-right">Saldo Awal</th>
                         <th class="py-3 px-4 text-right">Nominal</th>
+                        <th class="py-3 px-4 text-right">Saldo Akhir</th>
+                        <th class="py-3 px-4 text-center">Bukti Struk</th>
                         <th class="py-3 px-4">Di-input Oleh</th>
                         <th class="py-3 px-6 text-center">Aksi</th>
                     </tr>
@@ -110,9 +113,16 @@
                             $tglTeks = $tgl->format('d') . ' ' . ($bulanSingkatIndo[(int) $tgl->format('n')] ?? $tgl->format('M')) . ' ' . $tgl->format('Y');
                         @endphp
                         <tr class="hover:bg-slate-50/60">
-                            <td class="py-3.5 px-6 text-slate-500">{{ $index + 1 }}</td>
+                            <td class="py-3.5 px-6 text-slate-500">{{ $transaksis->firstItem() + $index }}</td>
                             <td class="py-3.5 px-4 text-slate-600 whitespace-nowrap">{{ $tglTeks }}</td>
-                            <td class="py-3.5 px-4 font-semibold text-slate-800">{{ $kas->keterangan }}</td>
+                            <td class="py-3.5 px-4">
+                                <p class="font-semibold text-slate-800">{{ $kas->keterangan }}</p>
+                                @if ($kas->siswa)
+                                    <p class="text-[11px] text-[#1D4ED8] mt-0.5">
+                                        Pembayar: {{ $kas->siswa->nama }} {{ $kas->bulan_tagihan ? '(' . $kas->bulan_tagihan . ')' : '' }}
+                                    </p>
+                                @endif
+                            </td>
                             <td class="py-3.5 px-4">
                                 @if ($kas->jenis === 'masuk')
                                     <span class="inline-flex items-center gap-1 bg-blue-50 text-[#1D4ED8] font-semibold text-[11px] px-2.5 py-0.5 rounded-full">
@@ -124,8 +134,23 @@
                                     </span>
                                 @endif
                             </td>
+                            <td class="py-3.5 px-4 text-right text-slate-500 whitespace-nowrap">
+                                Rp {{ number_format($kas->saldo_awal, 0, ',', '.') }}
+                            </td>
                             <td class="py-3.5 px-4 text-right font-bold whitespace-nowrap {{ $kas->jenis === 'masuk' ? 'text-[#1D4ED8]' : 'text-red-600' }}">
                                 {{ $kas->jenis === 'masuk' ? '+' : '-' }} Rp {{ number_format($kas->nominal, 0, ',', '.') }}
+                            </td>
+                            <td class="py-3.5 px-4 text-right font-semibold text-slate-800 whitespace-nowrap">
+                                Rp {{ number_format($kas->saldo_akhir, 0, ',', '.') }}
+                            </td>
+                            <td class="py-3.5 px-4 text-center whitespace-nowrap">
+                                @if ($kas->bukti_struk)
+                                    <a href="{{ asset('storage/' . $kas->bukti_struk) }}" target="_blank" class="text-[11px] font-semibold text-[#1D4ED8] hover:underline">
+                                        Lihat Struk
+                                    </a>
+                                @else
+                                    <span class="text-slate-300">-</span>
+                                @endif
                             </td>
                             <td class="py-3.5 px-4 text-slate-600 whitespace-nowrap">{{ $kas->diinput_oleh }}</td>
                             <td class="py-3.5 px-6 text-center">
@@ -142,13 +167,18 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="7" class="py-8 text-center text-slate-400">Tidak ada riwayat transaksi yang sesuai filter.</td>
+                            <td colspan="10" class="py-8 text-center text-slate-400">Tidak ada riwayat transaksi yang sesuai filter.</td>
                         </tr>
                     @endforelse
                 </tbody>
             </table>
         </div>
+
+        @if ($transaksis->hasPages())
+            <div class="px-6 py-4 border-t border-slate-100">
+                {{ $transaksis->links() }}
+            </div>
+        @endif
     </div>
 </div>
 @endsection
-

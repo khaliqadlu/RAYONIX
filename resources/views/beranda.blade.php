@@ -3,7 +3,7 @@
 @section('title', 'Beranda — RAYONIX Rayon Cisarua 4')
 
 @section('content')
-<!-- Hero Banner Deep Navy (#132238) + Foto Rayon -->
+<!-- Hero Banner Foto Rayon -->
 <section class="relative bg-[#132238] text-white overflow-hidden">
     <img src="{{ asset('images/hero-rayon.jpg') }}" alt="Foto Rayon Cisarua 4" class="absolute inset-0 w-full h-full object-cover object-center opacity-40">
     <div class="absolute inset-0 bg-gradient-to-b from-[#0B1B36]/80 via-[#132238]/75 to-[#0B1B36]/85"></div>

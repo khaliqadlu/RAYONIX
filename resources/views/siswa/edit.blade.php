@@ -59,14 +59,6 @@
         </span>
     </div>
 
-    @if ($errors->any())
-        <div class="mb-6 bg-red-50 border border-red-200 text-red-700 text-xs rounded-xl px-4 py-3 space-y-1">
-            @foreach ($errors->all() as $error)
-                <p>&bull; {{ $error }}</p>
-            @endforeach
-        </div>
-    @endif
-
     <!-- 2 Kolom Utama -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <!-- Kolom Kiri: Biodata Diri -->
@@ -142,6 +134,32 @@
                 <div>
                     <label for="alamat" class="block text-xs font-semibold text-slate-700 mb-1">Alamat Domisili Lengkap</label>
                     <textarea id="alamat" name="alamat" rows="3" placeholder="Nama jalan, RT/RW, kelurahan, kecamatan, kabupaten/kota..." required class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white">{{ old('alamat', $siswa->alamat) }}</textarea>
+                </div>
+
+                <!-- Peta Interaktif Leaflet.js -->
+                <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-800">Titik Koordinat Rumah (Peta)</label>
+                            <p class="text-[11px] text-slate-400">Klik peta atau geser pin untuk menandai lokasi rumah.</p>
+                        </div>
+                        <button type="button" onclick="ambilLokasiSaya()" class="inline-flex items-center gap-1.5 bg-blue-50 hover:bg-blue-100 text-[#1D4ED8] border border-blue-200 text-xs font-semibold px-3 py-1.5 rounded-xl transition shrink-0">
+                            <span>Gunakan Lokasi Saya Saat Ini</span>
+                        </button>
+                    </div>
+
+                    <div id="map-edit" class="w-full h-64 rounded-xl border border-slate-200 z-10"></div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label for="latitude" class="block text-[11px] font-semibold text-slate-600 mb-1">Latitude</label>
+                            <input type="text" id="latitude" name="latitude" value="{{ old('latitude', $siswa->latitude) }}" readonly placeholder="-6.645000" class="w-full px-3 py-2 text-xs bg-white text-slate-600 border border-slate-200 rounded-xl">
+                        </div>
+                        <div>
+                            <label for="longitude" class="block text-[11px] font-semibold text-slate-600 mb-1">Longitude</label>
+                            <input type="text" id="longitude" name="longitude" value="{{ old('longitude', $siswa->longitude) }}" readonly placeholder="106.843000" class="w-full px-3 py-2 text-xs bg-white text-slate-600 border border-slate-200 rounded-xl">
+                        </div>
+                    </div>
                 </div>
 
                 <div>
@@ -276,5 +294,54 @@
         </div>
     </div>
 </div>
+
+<!-- Leaflet.js CSS & JS -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+    const defaultLat = {{ old('latitude', $siswa->latitude) ?: -6.645 }};
+    const defaultLng = {{ old('longitude', $siswa->longitude) ?: 106.843 }};
+
+    const mapEdit = L.map('map-edit').setView([defaultLat, defaultLng], 15);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; OpenStreetMap contributors'
+    }).addTo(mapEdit);
+
+    const markerEdit = L.marker([defaultLat, defaultLng], { draggable: true }).addTo(mapEdit);
+
+    function setKoordinat(lat, lng) {
+        document.getElementById('latitude').value = Number(lat).toFixed(8);
+        document.getElementById('longitude').value = Number(lng).toFixed(8);
+    }
+
+    markerEdit.on('dragend', function (e) {
+        const pos = e.target.getLatLng();
+        setKoordinat(pos.lat, pos.lng);
+    });
+
+    mapEdit.on('click', function (e) {
+        markerEdit.setLatLng(e.latlng);
+        setKoordinat(e.latlng.lat, e.latlng.lng);
+    });
+
+    function ambilLokasiSaya() {
+        if (!navigator.geolocation) {
+            alert('Browser Anda tidak mendukung fitur lokasi GPS.');
+            return;
+        }
+        navigator.geolocation.getCurrentPosition(
+            function (pos) {
+                const lat = pos.coords.latitude;
+                const lng = pos.coords.longitude;
+                mapEdit.setView([lat, lng], 17);
+                markerEdit.setLatLng([lat, lng]);
+                setKoordinat(lat, lng);
+            },
+            function () {
+                alert('Gagal mengambil lokasi. Pastikan izin lokasi di browser sudah aktif.');
+            }
+        );
+    }
+</script>
 @endsection
 

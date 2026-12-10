@@ -4,45 +4,58 @@ namespace App\Http\Controllers;
 
 use App\Models\JadwalPiket;
 use App\Models\ScheduleKegiatan;
+use App\Models\Siswa;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 
 class JadwalController extends Controller
 {
     public function index()
     {
         $hariList = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat'];
-        $jadwalPiket = JadwalPiket::orderBy('id', 'asc')->get()->groupBy('hari');
+        $jadwalPiket = JadwalPiket::with('siswa')->orderBy('id', 'asc')->get()->groupBy('hari');
         $agendas = ScheduleKegiatan::orderBy('tanggal', 'asc')->get();
+        $siswas = Siswa::orderBy('nama', 'asc')->get();
 
-        return view('jadwal.index', compact('hariList', 'jadwalPiket', 'agendas'));
+        return view('jadwal.index', compact('hariList', 'jadwalPiket', 'agendas', 'siswas'));
     }
 
     public function storePiket(Request $request)
     {
-        if (Auth::user()->role !== 'ps') {
-            abort(403);
-        }
-
         $request->validate([
             'hari' => 'required|in:Senin,Selasa,Rabu,Kamis,Jumat',
-            'nama_siswa' => 'required|string|max:255',
+            'siswa_id' => 'required|array|min:1',
+            'siswa_id.*' => 'exists:siswas,id',
+        ], [
+            'hari.required' => 'Hari piket wajib dipilih.',
+            'siswa_id.required' => 'Pilih minimal satu siswa untuk jadwal piket.',
+            'siswa_id.min' => 'Pilih minimal satu siswa untuk jadwal piket.',
+            'siswa_id.*.exists' => 'Data siswa yang dipilih tidak valid.',
         ]);
 
-        JadwalPiket::create([
-            'hari' => $request->hari,
-            'nama_siswa' => $request->nama_siswa,
-        ]);
+        $ditambahkan = 0;
+        foreach ($request->siswa_id as $siswaId) {
+            $sudahAda = JadwalPiket::where('hari', $request->hari)
+                ->where('siswa_id', $siswaId)
+                ->exists();
 
-        return redirect()->route('jadwal.index')->with('success', 'Petugas piket berhasil ditambahkan.');
+            if (! $sudahAda) {
+                JadwalPiket::create([
+                    'hari' => $request->hari,
+                    'siswa_id' => $siswaId,
+                ]);
+                $ditambahkan++;
+            }
+        }
+
+        if ($ditambahkan === 0) {
+            return redirect()->route('jadwal.index')->with('error', 'Siswa yang dipilih sudah terjadwal di hari '.$request->hari.'.');
+        }
+
+        return redirect()->route('jadwal.index')->with('success', $ditambahkan.' petugas piket berhasil ditambahkan.');
     }
 
     public function destroyPiket($id)
     {
-        if (Auth::user()->role !== 'ps') {
-            abort(403);
-        }
-
         $piket = JadwalPiket::findOrFail($id);
         $piket->delete();
 
@@ -51,10 +64,6 @@ class JadwalController extends Controller
 
     public function storeAgenda(Request $request)
     {
-        if (Auth::user()->role !== 'ps') {
-            abort(403);
-        }
-
         $request->validate([
             'judul_kegiatan' => 'required|string|max:255',
             'tanggal' => 'required|date',
@@ -76,10 +85,6 @@ class JadwalController extends Controller
 
     public function updateAgenda(Request $request, $id)
     {
-        if (Auth::user()->role !== 'ps') {
-            abort(403);
-        }
-
         $request->validate([
             'status' => 'required|in:Mendatang,Selesai',
         ]);
@@ -94,10 +99,6 @@ class JadwalController extends Controller
 
     public function destroyAgenda($id)
     {
-        if (Auth::user()->role !== 'ps') {
-            abort(403);
-        }
-
         $agenda = ScheduleKegiatan::findOrFail($id);
         $agenda->delete();
 

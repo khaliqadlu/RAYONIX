@@ -116,6 +116,7 @@
                                     </span>
                                 </div>
 
+                                @auth
                                 <div class="mt-6 bg-slate-50 border border-slate-200/70 rounded-2xl p-4 space-y-4 text-xs">
                                     <div>
                                         <p class="text-[10px] font-bold tracking-wider text-slate-400 uppercase mb-1">Alamat Rumah</p>
@@ -152,6 +153,12 @@
                                         </div>
                                     </div>
                                 </div>
+                                @else
+                                <div class="mt-6 bg-slate-50 border border-dashed border-slate-300 rounded-2xl p-4 text-xs">
+                                    <p class="font-semibold text-slate-700 mb-1">Detail kontak disembunyikan</p>
+                                    <p class="text-slate-500 leading-relaxed">Masuk ke akun RAYONIX untuk melihat alamat, nomor WhatsApp, dan tautan lokasi siswa ini.</p>
+                                </div>
+                                @endauth
                             </div>
 
                             <div class="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between text-[11px]">
@@ -220,6 +227,10 @@
                     </div>
                 </dialog>
             @endforeach
+        </div>
+
+        <div class="mt-8">
+            {{ $siswas->links() }}
         </div>
     @endif
 </div>

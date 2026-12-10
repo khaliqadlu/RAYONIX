@@ -23,13 +23,13 @@ class KasExport implements FromCollection, WithHeadings, WithMapping, ShouldAuto
 
     public function collection(): Enumerable
     {
-        $query = KasRayon::query();
+        $query = KasRayon::with('siswa');
 
-        if (!empty($this->bulan)) {
+        if (! empty($this->bulan)) {
             $query->whereMonth('tanggal', $this->bulan);
         }
 
-        if (!empty($this->tahun)) {
+        if (! empty($this->tahun)) {
             $query->whereYear('tanggal', $this->tahun);
         }
 
@@ -41,9 +41,13 @@ class KasExport implements FromCollection, WithHeadings, WithMapping, ShouldAuto
         return [
             'No',
             'Tanggal',
+            'Nama Siswa',
+            'Bulan Tagihan',
             'Keterangan',
             'Jenis',
+            'Saldo Awal (Rp)',
             'Nominal (Rp)',
+            'Saldo Akhir (Rp)',
             'Di-input Oleh',
         ];
     }
@@ -55,11 +59,14 @@ class KasExport implements FromCollection, WithHeadings, WithMapping, ShouldAuto
         return [
             $this->nomor,
             date('d M Y', strtotime($row->tanggal)),
+            $row->siswa ? $row->siswa->nama : '-',
+            $row->bulan_tagihan ?: '-',
             $row->keterangan,
-            $row->jenis === 'masuk' ? 'Masuk' : 'Keluar',
+            $row->jenis === 'masuk' ? 'Pemasukan' : 'Pengeluaran',
+            $row->saldo_awal,
             $row->nominal,
+            $row->saldo_akhir,
             $row->diinput_oleh,
         ];
     }
 }
-

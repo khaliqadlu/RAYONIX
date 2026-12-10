@@ -139,6 +139,18 @@
         </div>
     @endif
 
+    @if (!View::hasSection('hide_chrome') && $errors->any())
+        <div class="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 mt-4">
+            <div class="bg-red-50 border border-red-200 text-red-800 px-4 py-3 rounded-xl text-sm shadow-sm">
+                <ul class="space-y-1">
+                    @foreach ($errors->all() as $error)
+                        <li>&bull; {{ $error }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        </div>
+    @endif
+
     <!-- Main Content -->
     <main class="flex-1">
         @yield('content')

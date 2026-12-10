@@ -8,6 +8,11 @@ class JadwalPiket extends Model
 {
     protected $fillable = [
         'hari',
-        'nama_siswa',
+        'siswa_id',
     ];
+
+    public function siswa()
+    {
+        return $this->belongsTo(Siswa::class);
+    }
 }
